@@ -2,8 +2,8 @@
 export default {
   "checked": "2026-10-28",
   "source": "https://github.com/moveinfra/eu-cloud-prices",
-  "usdPerEur": 1.1133,
-  "fxDate": "2026-10-28",
+  "usdPerEur": 1.099,
+  "fxDate": "2026-11-20",
   "providers": {
     "aws": {
       "name": "AWS",
