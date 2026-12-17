@@ -93,16 +93,32 @@ export function dataAct(euCustomer, scope, date) {
   };
 }
 
+/** Days within which the provider's program wants the move done, or null when it names no fixed limit. */
+export function programDays(provider, euCustomer) {
+  if (provider === 'azure') return 60;
+  if (provider === 'aws' && !euCustomer) return 180;
+  return null;
+}
+
+/** Calendar date (YYYY-MM-DD) where the user is. toISOString() would give the UTC date, a day behind after midnight. */
+export function localDate(d = new Date()) {
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+}
+
 /** Everything the calculator shows for one input. */
 export function assess(data, { provider, tb, months, gbps, scope, euCustomer, date }) {
   const p = data.providers[provider];
   const list = egressCost(p.egress, tb * 1000, months);
+  const days = transferDays(tb, gbps);
+  const limitDays = programDays(provider, euCustomer);
+  // A move spread over n months takes about n * 30 days; a slow link can take longer.
+  const needs = Math.max(Number.isFinite(days) ? days : 0, months > 1 ? months * 30 : 0);
   const toEur = list.currency === 'USD' ? 1 / data.usdPerEur : 1;
   return {
     providerName: p.name,
     list: { ...list, eur: list.cost * toEur },
-    days: transferDays(tb, gbps),
-    program: { ...exitProgram(provider, scope, euCustomer), source: p.exitProgram?.source },
+    days,
+    program: { ...exitProgram(provider, scope, euCustomer), source: p.exitProgram?.source, limitDays, tooLong: limitDays != null && needs > limitDays },
     dataAct: dataAct(euCustomer, scope, date),
     sources: { egress: p.egress.source, checked: data.checked },
   };

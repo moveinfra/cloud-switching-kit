@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import data from '../data/exit-data.js';
-import { egressCost, transferDays, dataAct, exitProgram, assess } from '../kit/core.js';
+import { egressCost, transferDays, dataAct, exitProgram, assess, localDate } from '../kit/core.js';
 import { switchingNotice } from '../kit/letter.js';
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} != ${b}`);
@@ -59,4 +59,18 @@ test('switching notice', () => {
   assert.match(after, /no switching charges will apply/);
   assert.match(after, /Cloud SQL/);
   assert.match(after, /exiting Google Cloud/);
+});
+
+test('a move longer than the exit program is not called free', () => {
+  const plan = { provider: 'azure', tb: 10, months: 1, gbps: 1, scope: 'all', euCustomer: true, date: '2026-12-01' };
+  assert.equal(assess(data, plan).program.tooLong, false);
+  assert.equal(assess(data, { ...plan, months: 2 }).program.tooLong, false);
+  assert.equal(assess(data, { ...plan, months: 12 }).program.tooLong, true);
+  assert.equal(assess(data, { ...plan, tb: 1200, gbps: 0.1 }).program.tooLong, true);
+  assert.equal(assess(data, { ...plan, provider: 'aws', months: 12 }).program.tooLong, false);
+  assert.equal(assess(data, { ...plan, provider: 'aws', euCustomer: false, months: 12 }).program.tooLong, true);
+});
+
+test('localDate is the calendar date of the user, not the UTC date', () => {
+  assert.equal(localDate(new Date(2027, 0, 12, 0, 30)), '2027-01-12');
 });
