@@ -1,7 +1,7 @@
 // mount(element): renders the exit fee calculator and the switching notice generator into element.
 // Everything runs in the browser; nothing is sent anywhere.
 import defaultData from '../data/exit-data.js';
-import { assess, NO_SWITCHING_CHARGES_FROM } from './core.js';
+import { assess, localDate, NO_SWITCHING_CHARGES_FROM } from './core.js';
 import { switchingNotice } from './letter.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -14,7 +14,7 @@ function days(d) {
 }
 
 export function mount(el, { data = defaultData } = {}) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDate();
   el.classList.add('mi-kit');
   el.innerHTML = `
   <section class="mi-kit-card" aria-labelledby="mi-kit-calc">
@@ -86,7 +86,7 @@ export function mount(el, { data = defaultData } = {}) {
     const listText = r.list.currency === 'EUR' ? money(r.list.eur, 'EUR') : `${money(r.list.cost, r.list.currency)} <span class="mi-kit-muted">≈ ${money(r.list.eur, 'EUR')}</span>`;
     const scope = f.get('scope');
     const best = r.dataAct.free ? 'Nothing, by law'
-      : r.program.eligible ? 'Nothing, with the exit program'
+      : r.program.eligible ? (r.program.tooLong ? `Nothing only for the first ${r.program.limitDays} days` : 'Nothing, with the exit program')
       : r.dataAct.applies ? (scope === 'part' ? 'At most the provider\'s costs' : 'At most direct costs')
       : 'List price';
     result.innerHTML = `
@@ -97,6 +97,7 @@ export function mount(el, { data = defaultData } = {}) {
       </div>
       <h3>${r.program.eligible ? '✓' : '✕'} ${esc(r.program.name)}</h3>
       <p>${esc(r.program.why)}</p>
+      ${r.program.eligible && r.program.tooLong ? `<p><strong>This plan takes longer than the ${r.program.limitDays} days of the program.</strong> Agree a longer window first, or use a faster link or fewer months.</p>` : ''}
       ${r.program.eligible ? `<ol>${r.program.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
       ${r.program.source ? `<p class="mi-kit-small"><a href="${esc(r.program.source)}" rel="noopener">Provider's conditions</a></p>` : ''}
       <h3>EU Data Act</h3>

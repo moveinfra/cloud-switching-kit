@@ -1,5 +1,5 @@
 // Builds the switching notice from the form fields. Plain text so it pastes into a support case or an email.
-import { NO_SWITCHING_CHARGES_FROM } from './core.js';
+import { localDate, NO_SWITCHING_CHARGES_FROM } from './core.js';
 
 const PROVIDERS = {
   aws: { name: 'Amazon Web Services', program: 'your program for free data transfer out when moving off AWS, or the AWS EU Data Act Addendum' },
@@ -13,7 +13,7 @@ const v = (s, placeholder) => (s && String(s).trim()) || `[${placeholder}]`;
 export function switchingNotice(f) {
   const p = PROVIDERS[f.provider] ?? PROVIDERS.other;
   const provider = f.provider === 'other' ? v(f.providerName, 'provider name') : p.name;
-  const today = f.today ?? new Date().toISOString().slice(0, 10);
+  const today = f.today ?? localDate();
   const scope = f.scope === 'all'
     ? 'all our services, data and digital assets'
     : `the following services and all their data and digital assets: ${v(f.services, 'list of services')}`;
